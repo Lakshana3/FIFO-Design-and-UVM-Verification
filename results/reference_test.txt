@@ -1,0 +1,2 @@
+PASS: 10039 operations, all 12 operation x occupancy categories exercised.
+Reference-model checks only; RTL/UVM simulation pending.
