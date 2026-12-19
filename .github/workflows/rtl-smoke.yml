@@ -1,0 +1,24 @@
+name: FIFO RTL smoke test
+on:
+  push:
+    paths:
+      - 'rtl/**'
+      - 'smoke/**'
+      - '.github/workflows/rtl-smoke.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Icarus Verilog
+        run: sudo apt-get update && sudo apt-get install -y iverilog
+      - name: Run self-checking RTL simulation
+        run: |
+          set -euo pipefail
+          iverilog -g2012 -s tb_smoke -o smoke.vvp rtl/sync_fifo.sv smoke/tb_smoke.sv
+          vvp smoke.vvp | tee smoke.log
+          grep -q 'FIFO RTL SMOKE PASS: 10038 operations' smoke.log
