@@ -26,3 +26,8 @@ The latter requires a SystemVerilog/UVM-capable Questa simulator/license and UVM
 Python reference model checks passed; see results/reference_test.txt.
 
 **Verified on 19 December 2026:** RTL smoke regression passed; class-based UVM regression passed with Verilator 5.055 and Accellera UVM 2020.3.1 (seed 42): 1,034 scoreboard checks; 100.00% defined functional coverage, zero UVM errors and zero UVM fatals. See [verified UVM results and CI log](results/uvm-pass-2026-12-19.md) and [RTL smoke evidence](results/rtl-smoke-2026-12-19.md). Functional coverage is limited to the defined covergroups, not exhaustive proof or code coverage. This repository is a learning reconstruction of prior academic work.
+
+
+## Additional RTL corner regression (19 December 2026)
+Additional RTL scoreboard regression passes 25,205 operations across width/depth configurations 1/1, 8/3, 13/5, 16/8 and 32/16, including non-power-of-two depths, boundary cases and reset. This is separate from the default-configuration UVM coverage.
+[Actual passing GitHub Actions run](https://github.com/Lakshana3/FIFO-Design-and-UVM-Verification/actions/runs/50462770570). Tested commit `b25bc372a0807de940cef2ea5b516373f68795c7`. The prior class-based UVM design/testbench source is unchanged.
