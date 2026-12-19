@@ -1,0 +1,19 @@
+name: FIFO parameterized RTL regression
+on:
+  push:
+    paths: ['rtl/**', 'smoke/tb_parameterized.sv', '.github/workflows/fifo-param.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y iverilog
+      - run: |
+          iverilog -g2012 -s tb_parameterized -o /tmp/fifo rtl/sync_fifo.sv smoke/tb_parameterized.sv
+          vvp /tmp/fifo
