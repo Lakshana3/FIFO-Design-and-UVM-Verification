@@ -1,6 +1,6 @@
 # Synchronous FIFO design and UVM verification
 
-Reconstruction of a previously completed M.E. coursework project (June 2024). The original files were lost. This is newly written source, not a recovered submission; design choices below are reconstruction assumptions.
+Based on a previously completed M.E. coursework project (June 2024). The current educational implementation was developed after the coursework; original submission files are not available. The design contract below applies to the current implementation.
 
 ## Design
 Parameterized single-clock FIFO (default width 8, depth 8); count-based flags and wraparound read/write pointers. Synchronous active-low reset. Registered read output and pulse status. Simultaneous read/write at full accepts both; at empty accepts write and flags underflow (no bypass). See the verification plan.
@@ -25,7 +25,7 @@ The latter requires a SystemVerilog/UVM-capable Questa simulator/license and UVM
 ## Status
 Python reference model checks passed; see results/reference_test.txt.
 
-**Verified on 19 December 2026:** RTL smoke regression passed; class-based UVM regression passed with Verilator 5.055 and Accellera UVM 2020.3.1 (seed 42): 1,034 scoreboard checks; 100.00% defined functional coverage, zero UVM errors and zero UVM fatals. See [verified UVM results and CI log](results/uvm-pass-2026-12-19.md) and [RTL smoke evidence](results/rtl-smoke-2026-12-19.md). Functional coverage is limited to the defined covergroups, not exhaustive proof or code coverage. This repository is a learning reconstruction of prior academic work.
+**Verified on 19 December 2026:** RTL smoke regression passed; class-based UVM regression passed with Verilator 5.055 and Accellera UVM 2020.3.1 (seed 42): 1,034 scoreboard checks; 100.00% defined functional coverage, zero UVM errors and zero UVM fatals. See [verified UVM results and CI log](results/uvm-pass-2026-12-19.md) and [RTL smoke evidence](results/rtl-smoke-2026-12-19.md). Functional coverage is limited to the defined covergroups, not exhaustive proof or code coverage. The results apply to the current implementation, not the original coursework submission.
 
 
 ## Additional RTL corner regression (19 December 2026)
