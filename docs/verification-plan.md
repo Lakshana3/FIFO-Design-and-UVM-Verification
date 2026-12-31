@@ -41,3 +41,6 @@ The separate parameterized RTL regression remains unchanged. Expanded results
 must come from actual simulation.
 
 **Measured result:** both seeds achieved closure. See the [31 December regression evidence](../results/functional-coverage-2026-12-31.md).
+
+## RTL code coverage
+The modern Verilator UVM workflow enables line, branch and toggle instrumentation while retaining the functional covergroups and scoreboard gates. The reporting script requires nonempty databases, checks point identities and merged counts against both seeds, and counts only actual design files under `rtl/` (minimum one hit). All instrumented points remain in denominators. It emits per-seed and merged reports, point CSV and annotated RTL. See [measured results](../results/rtl-code-coverage-2026-12-31.md). No additional stimulus was necessary for this default instance.
