@@ -10,7 +10,7 @@ Parameterized single-clock FIFO (default width 8, depth 8); count-based flags an
 
 - Directed fill/drain, full replacement, empty simultaneous operations, overflow/underflow, wraparound, reset and 1,000 randomized operations.
 - Scoreboard checks actual read data, accepted-operation behavior, occupancy and status each cycle against an independent queue.
-- Functional coverage: read/write operation × pre-operation occupancy; overflow, underflow. Interface assertions check count/flag consistency.
+- Functional coverage: all four operation combinations × each exact pre-operation occupancy level, all accepted write/read byte values, reset from empty/partial/full, overflow and underflow. Interface assertions check count/flag consistency.
 - UVM testbench targets default configuration only; other widths/depths require parameterized interface and scoreboard.
 
 ## Run
@@ -31,3 +31,6 @@ Python reference model checks passed; see results/reference_test.txt.
 ## Additional RTL corner regression (19 December 2026)
 Additional RTL scoreboard regression passes 25,205 operations across width/depth configurations 1/1, 8/3, 13/5, 16/8 and 32/16, including non-power-of-two depths, boundary cases and reset. This is separate from the default-configuration UVM coverage.
 [Actual passing GitHub Actions run](https://github.com/Lakshana3/FIFO-Design-and-UVM-Verification/actions/runs/50462770570). Tested commit `b25bc372a0807de940cef2ea5b516373f68795c7`. The prior class-based UVM design/testbench source is unchanged.
+
+## Expanded UVM functional coverage (31 December 2026)
+Both seeds passed 1,726 queue-scoreboard checks, hit all 36 operation × exact occupancy combinations, 256 accepted write bytes, 256 accepted read bytes, and all three pre-reset occupancy classes. Both seeds (42 and 20261231) passed with 100.00% defined functional coverage, all required explicit bins hit, zero UVM errors and zero UVM fatals. See the [verified coverage report](results/functional-coverage-2026-12-31.md), [coverage plan](docs/verification-plan.md) and [actual CI run](https://github.com/Lakshana3/FIFO-Design-and-UVM-Verification/actions/runs/52920486127). Coverage is scoped to the defined functional model; it is not RTL code coverage or exhaustive proof.

@@ -13,7 +13,7 @@
 | F09 | Random traffic | Queue scoreboard checks every accepted operation |
 | F10 | Reset after traffic | Clear state; read empty flags underflow |
 
-Coverage targets: all 12 operation x occupancy combinations; overflow/underflow observed. Baseline simulation coverage recorded in results/uvm-pass-2026-12-19.md. Extend with depth 1 and non-power-of-two depth, width sweep, assertions for pointer bounds, and reset mid-stream after compile/run.
+Baseline coverage targets: all 12 operation x grouped occupancy combinations; overflow/underflow observed. Baseline simulation coverage recorded in results/uvm-pass-2026-12-19.md. Remaining UVM extensions include parameterized depth/width and internal pointer assertions; the separate parameterized RTL regression remains in the repository.
 
 ## Expanded functional coverage closure (31 December 2026)
 
@@ -39,3 +39,5 @@ build and retains separate logs/coverage databases if generated. This is not
 parameter-wide UVM coverage, internal pointer/RTL code coverage or formal proof.
 The separate parameterized RTL regression remains unchanged. Expanded results
 must come from actual simulation.
+
+**Measured result:** both seeds achieved closure. See the [31 December regression evidence](../results/functional-coverage-2026-12-31.md).
