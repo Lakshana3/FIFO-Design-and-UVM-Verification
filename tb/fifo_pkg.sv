@@ -19,6 +19,17 @@ package fifo_pkg;
      repeat(10) send(1,1,8'h3C);
      repeat(10) send(0,1,0);
      send(1,1,8'hFF); send(0,1,0);
+     // Deterministically visit every request combination at every exact occupancy.
+     for(int n=0;n<=8;n++) begin
+       for(int op=0;op<4;op++) begin
+         send(0,0,0,1);
+         for(int k=0;k<n;k++) send(1,0,8'(k+n*16));
+         send(op[1],op[0],8'h5A);
+       end
+     end
+     // Each byte is accepted on write and subsequently checked on read.
+     send(0,0,0,1);
+     for(int b=0;b<256;b++) begin send(1,0,8'(b));send(0,1,0);end
      repeat(1000) begin
        fifo_item t=fifo_item::type_id::create("random");
        start_item(t);if(!t.randomize()) `uvm_fatal("RAND","randomize failed")
@@ -59,27 +70,66 @@ package fifo_pkg;
  class fifo_scoreboard extends uvm_subscriber #(fifo_item);
    `uvm_component_utils(fifo_scoreboard)
    bit [7:0] q[$];int checks,errors;bit [7:0] expected;
+   bit [35:0] op_occ_hits;
+   bit [255:0] write_hits,read_hits;
+   bit [2:0] reset_hits;
    covergroup cg with function sample(bit w,bit r,int size,bit over,bit under);
-     cp_op: coverpoint {w,r};cp_size: coverpoint size {bins empty={0};bins middle={[1:7]};bins full={8};}
+     option.per_instance=1;
+     cp_op: coverpoint {w,r};
+     cp_size: coverpoint size {bins each_depth[]={[0:8]};}
      coverpoint over;coverpoint under;
-     cross cp_op,cp_size;
+     cx_op_size: cross cp_op,cp_size;
    endgroup
-   function new(string n,uvm_component p);super.new(n,p);cg=new;endfunction
+   covergroup cg_data with function sample(bit rd,bit [7:0] d);
+     option.per_instance=1;
+     cp_dir: coverpoint rd;
+     cp_data: coverpoint d {bins each_byte[]={[0:255]};}
+     cx_dir_byte: cross cp_dir,cp_data;
+   endgroup
+   covergroup cg_reset with function sample(int size);
+     option.per_instance=1;
+     cp_reset_size: coverpoint size {bins empty={0};bins partial={[1:7]};bins full={8};}
+   endgroup
+   function new(string n,uvm_component p);super.new(n,p);cg=new;cg_data=new;cg_reset=new;endfunction
    function void write(fifo_item t);
      bit pop,push;int size;
-     if(t.reset) begin q.delete();if(t.count!=0||t.valid||!t.empty||t.full||t.overflow||t.underflow) begin errors++; `uvm_error("RESET","reset outputs incorrect") end return;end
-     size=q.size();pop=t.rd&&size>0;push=t.wr&&(size<8||pop);
+     size=q.size();
+     if(t.reset) begin
+       q.delete();
+       if(t.count!=0||t.valid||!t.empty||t.full||t.overflow||t.underflow) begin
+         errors++; `uvm_error("RESET","reset outputs incorrect")
+       end else begin
+         reset_hits[size==0?0:(size==8?2:1)]=1;cg_reset.sample(size);
+       end
+       return;
+     end
+     pop=t.rd&&size>0;push=t.wr&&(size<8||pop);
      if(pop) expected=q.pop_front();
      if(push) q.push_back(t.data);
      checks++;
      if(t.count!=q.size()||t.full!=(q.size()==8)||t.empty!=(q.size()==0)||t.valid!=pop||t.overflow!=(t.wr&&!push)||t.underflow!=(t.rd&&!pop)||(pop&&t.out_data!==expected)) begin
        errors++; `uvm_error("FIFO",$sformatf("check %0d expected count %0d actual %0d",checks,q.size(),t.count))
+     end else begin
+       // Reference occupancy BEFORE the operation; actual outputs checked above.
+       op_occ_hits[size*4+int'({t.wr,t.rd})]=1;
+       cg.sample(t.wr,t.rd,size,t.overflow,t.underflow);
+       if(push) begin write_hits[t.data]=1;cg_data.sample(0,t.data);end
+       if(pop) begin read_hits[t.out_data]=1;cg_data.sample(1,t.out_data);end
      end
-     cg.sample(t.wr,t.rd,size,t.overflow,t.underflow);
    endfunction
    function void report_phase(uvm_phase p);
      `uvm_info("SUMMARY",$sformatf("checks=%0d errors=%0d coverage=%0.2f%%",checks,errors,cg.get_inst_coverage()),UVM_LOW)
-     if(checks==0||errors) `uvm_error("RESULT","FIFO checks failed or absent")
+     `uvm_info("COVERAGE_CLOSURE",$sformatf("op_occupancy=%0d/36 accepted_write_bytes=%0d/256 accepted_read_bytes=%0d/256 reset_states=%0d/3 data_cg=%0.2f%% reset_cg=%0.2f%%",$countones(op_occ_hits),$countones(write_hits),$countones(read_hits),$countones(reset_hits),cg_data.get_inst_coverage(),cg_reset.get_inst_coverage()),UVM_LOW)
+     if(!((&op_occ_hits) && (&write_hits) && (&read_hits) && (&reset_hits)) || checks==0 || errors) begin
+       for(int n=0;n<=8;n++) for(int op=0;op<4;op++)
+         if(!op_occ_hits[n*4+op]) `uvm_info("COVERAGE_HOLE",$sformatf("occupancy=%0d wr=%0b rd=%0b",n,op[1],op[0]),UVM_LOW)
+       for(int b=0;b<256;b++) begin
+         if(!write_hits[b]) `uvm_info("COVERAGE_HOLE",$sformatf("accepted write byte %02h",b),UVM_LOW)
+         if(!read_hits[b]) `uvm_info("COVERAGE_HOLE",$sformatf("accepted read byte %02h",b),UVM_LOW)
+       end
+       for(int r=0;r<3;r++) if(!reset_hits[r]) `uvm_info("COVERAGE_HOLE",$sformatf("pre-reset occupancy class %0d",r),UVM_LOW)
+       `uvm_error("RESULT","FIFO checks or coverage closure failed")
+     end
    endfunction
  endclass
  class fifo_agent extends uvm_agent;
